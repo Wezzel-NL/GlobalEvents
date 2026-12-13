@@ -1,5 +1,9 @@
 ﻿using System.Threading;
-using System.Threading.Tasks;
+#if GLOBALEVENTS_UNITASK
+using EventTask = Cysharp.Threading.Tasks.UniTask;
+#else
+using EventTask = System.Threading.Tasks.Task;
+#endif
 
 namespace WezzelNL.GlobalEvents.Runtime
 {
@@ -82,7 +86,7 @@ namespace WezzelNL.GlobalEvents.Runtime
         /// <param name="evt">The async global event to raise</param>
         /// <param name="ct">A cancellation token for the async handlers</param>
         /// <typeparam name="TEvent">The type of async global event to raise</typeparam>
-        public static async Task InvokeAsync<TEvent>(TEvent evt, CancellationToken ct = default) where TEvent : struct, IAsyncGlobalEvent =>
+        public static async EventTask InvokeAsync<TEvent>(TEvent evt, CancellationToken ct = default) where TEvent : struct, IAsyncGlobalEvent =>
             await AsyncGlobalEventHandlers<TEvent>.InvokeAsync(evt, ct);
     }
 }

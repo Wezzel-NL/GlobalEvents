@@ -2,6 +2,11 @@ using System.Threading;
 using System.Threading.Tasks;
 using NUnit.Framework;
 using WezzelNL.GlobalEvents.Runtime;
+#if GLOBALEVENTS_UNITASK
+using EventTask = Cysharp.Threading.Tasks.UniTask;
+#else
+using EventTask = System.Threading.Tasks.Task;
+#endif
 
 namespace WezzelNL.GlobalEvents.Tests.EditMode
 {
@@ -39,9 +44,9 @@ namespace WezzelNL.GlobalEvents.Tests.EditMode
         public async Task InvokeAsyncCallsRegisteredListener()
         {
             var received = 0;
-            async Task Handler(AddAsyncListenerTestEvent evt, CancellationToken ct)
+            async EventTask Handler(AddAsyncListenerTestEvent evt, CancellationToken ct)
             {
-                await Task.Yield();
+                await EventTask.Yield();
                 received = evt.Value;
             }
 
@@ -59,10 +64,10 @@ namespace WezzelNL.GlobalEvents.Tests.EditMode
         public async Task RemoveAsyncListenerStopsReceivingEvents()
         {
             var callCount = 0;
-            Task Handler(RemoveAsyncListenerTestEvent evt, CancellationToken ct)
+            EventTask Handler(RemoveAsyncListenerTestEvent evt, CancellationToken ct)
             {
                 callCount++;
-                return Task.CompletedTask;
+                return EventTask.CompletedTask;
             }
 
             GlobalEvent.AddAsyncListener<RemoveAsyncListenerTestEvent>(Handler);
@@ -90,17 +95,17 @@ namespace WezzelNL.GlobalEvents.Tests.EditMode
             var firstCompleted = false;
             var secondCompleted = false;
 
-            async Task First(MultipleAsyncListenersTestEvent evt, CancellationToken ct)
+            async EventTask First(MultipleAsyncListenersTestEvent evt, CancellationToken ct)
             {
-                await Task.Yield();
-                await Task.Yield();
+                await EventTask.Yield();
+                await EventTask.Yield();
                 firstCompleted = true;
             }
 
-            Task Second(MultipleAsyncListenersTestEvent evt, CancellationToken ct)
+            EventTask Second(MultipleAsyncListenersTestEvent evt, CancellationToken ct)
             {
                 secondCompleted = true;
-                return Task.CompletedTask;
+                return EventTask.CompletedTask;
             }
 
             GlobalEvent.AddAsyncListener<MultipleAsyncListenersTestEvent>(First);
@@ -124,19 +129,19 @@ namespace WezzelNL.GlobalEvents.Tests.EditMode
         {
             var executionOrder = new System.Collections.Generic.List<string>();
 
-            async Task Slow(MultipleAsyncListenersTestEvent evt, CancellationToken ct)
+            async EventTask Slow(MultipleAsyncListenersTestEvent evt, CancellationToken ct)
             {
                 executionOrder.Add("slow-start");
-                await Task.Yield();
-                await Task.Yield();
+                await EventTask.Yield();
+                await EventTask.Yield();
                 executionOrder.Add("slow-end");
             }
 
-            Task Fast(MultipleAsyncListenersTestEvent evt, CancellationToken ct)
+            EventTask Fast(MultipleAsyncListenersTestEvent evt, CancellationToken ct)
             {
                 executionOrder.Add("fast-start");
                 executionOrder.Add("fast-end");
-                return Task.CompletedTask;
+                return EventTask.CompletedTask;
             }
 
             GlobalEvent.AddAsyncListener<MultipleAsyncListenersTestEvent>(Slow);
@@ -164,10 +169,10 @@ namespace WezzelNL.GlobalEvents.Tests.EditMode
             using var cts = new CancellationTokenSource();
             var receivedToken = CancellationToken.None;
 
-            Task Handler(CancellationTestEvent evt, CancellationToken ct)
+            EventTask Handler(CancellationTestEvent evt, CancellationToken ct)
             {
                 receivedToken = ct;
-                return Task.CompletedTask;
+                return EventTask.CompletedTask;
             }
 
             GlobalEvent.AddAsyncListener<CancellationTestEvent>(Handler);

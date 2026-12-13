@@ -1,5 +1,9 @@
 ﻿using System.Threading;
-using System.Threading.Tasks;
+#if GLOBALEVENTS_UNITASK
+using EventTask = Cysharp.Threading.Tasks.UniTask;
+#else
+using EventTask = System.Threading.Tasks.Task;
+#endif
 
 namespace WezzelNL.GlobalEvents.Runtime
 {
@@ -17,7 +21,7 @@ namespace WezzelNL.GlobalEvents.Runtime
         /// <summary>
         /// The delegate for async global event handlers
         /// </summary>
-        public delegate Task AsyncEventHandler(TEvent evt, CancellationToken ct);
+        public delegate EventTask AsyncEventHandler(TEvent evt, CancellationToken ct);
 
         /// <summary>
         /// The actual C# event that is raised to invoke the global event handlers
@@ -30,19 +34,19 @@ namespace WezzelNL.GlobalEvents.Runtime
         /// <remarks>Async listeners will execute in parallel. Order of execution is not guaranteed and listeners will not wait for the previous one to finish.</remarks>
         /// <param name="evt">The async global event to raise</param>
         /// <param name="ct">A cancellation token for all handlers</param>
-        public static async Task InvokeAsync(TEvent evt, CancellationToken ct = default)
+        public static async EventTask InvokeAsync(TEvent evt, CancellationToken ct = default)
         {
             if (OnEvent == null) return;
 
             var invocationList = OnEvent.GetInvocationList();
-            var tasks = new Task[invocationList.Length];
+            var tasks = new EventTask[invocationList.Length];
             for (var i = 0; i < invocationList.Length; i++)
             {
                 var handler = (AsyncEventHandler)invocationList[i];
                 tasks[i] = handler.Invoke(evt, ct);
             }
 
-            await Task.WhenAll(tasks);
+            await EventTask.WhenAll(tasks);
         }
     }
 }

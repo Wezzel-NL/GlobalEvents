@@ -11,12 +11,13 @@ Global Events lets you connect classes through a lightweight, event-based archit
 
 - **Decoupled architecture** – systems communicate through events instead of direct references.
 - **Allocation-free synchronous events** – raising and handling synchronous events produces no garbage, keeping the GC quiet during gameplay.
-- **Async support** – async events are built on the standard `System.Threading.Tasks.Task`. Async code does allocate, so use synchronous events on hot paths where every allocation counts.
+- **Async support** – async events use [UniTask](https://github.com/Cysharp/UniTask) when it is installed and fall back to the standard `System.Threading.Tasks.Task` when it is not. Async code does allocate, so use synchronous events on hot paths where every allocation counts.
 - **Simple API** – minimal setup to start sending and receiving events.
 
 ## Requirements
 
 - Unity **2022.2** or newer
+- Optional: [UniTask](https://github.com/Cysharp/UniTask) **2.0.0** or newer
 
 ## Installation
 
@@ -39,6 +40,14 @@ Add the package to the `dependencies` block of `Packages/manifest.json` in your 
 ```
 
 To lock to a specific version, append a tag or commit hash, for example `https://github.com/Wezzel-NL/GlobalEvents.git#1.0.0`.
+
+### Optional: UniTask
+
+If UniTask is installed through the Package Manager, Global Events detects it and switches all async events from `Task` to `UniTask`. No further setup is needed.
+
+This changes the return type of async listeners and `GlobalEvent.InvokeAsync`. If you add UniTask to a project that already has async listeners, change them from `async Task` to `async UniTask`. The samples below use `Task`; with UniTask installed, use `UniTask` instead.
+
+If you installed UniTask as a `.unitypackage`, it cannot be detected automatically. Add `GLOBALEVENTS_UNITASK` to **Project Settings → Player → Scripting Define Symbols** to enable it.
 
 ## Usage
 

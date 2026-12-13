@@ -3,6 +3,7 @@
     "rootNamespace": "WezzelNL.GlobalEvents",
     "references": [
         "GUID:0d386dc1909d62d40bab87694be63d16",
+        "GUID:f51ebe6a0ceec4240a699833d6309b23",
         "GUID:27619889b8ba8c24980f49ee34dbb44a",
         "GUID:0acc523941302664db1f4e527237feb3"
     ],
@@ -17,6 +18,12 @@
     ],
     "autoReferenced": true,
     "defineConstraints": [],
-    "versionDefines": [],
+    "versionDefines": [
+        {
+            "name": "com.cysharp.unitask",
+            "expression": "2.0.0",
+            "define": "GLOBALEVENTS_UNITASK"
+        }
+    ],
     "noEngineReferences": false
 }
