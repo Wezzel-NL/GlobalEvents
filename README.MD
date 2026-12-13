@@ -1,6 +1,6 @@
 # Global Events
 
-[![Unity 6000.3+](https://img.shields.io/badge/Unity-6000.3%2B-black?logo=unity)](https://unity.com/)
+[![Unity 2022.2+](https://img.shields.io/badge/Unity-2022.2%2B-black?logo=unity)](https://unity.com/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 A low-allocation global event system for Unity.
@@ -11,29 +11,16 @@ Global Events lets you connect classes through a lightweight, event-based archit
 
 - **Decoupled architecture** – systems communicate through events instead of direct references.
 - **Allocation-free synchronous events** – raising and handling synchronous events produces no garbage, keeping the GC quiet during gameplay.
-- **Async support** – async events are built on [UniTask](https://github.com/Cysharp/UniTask) to keep overhead low. Async code does allocate, so use synchronous events on hot paths where every allocation counts.
+- **Async support** – async events are built on the standard `System.Threading.Tasks.Task`. Async code does allocate, so use synchronous events on hot paths where every allocation counts.
 - **Simple API** – minimal setup to start sending and receiving events.
 
 ## Requirements
 
-- Unity **6000.3** or newer
-- [UniTask](https://github.com/Cysharp/UniTask) **2.5.11** or newer
+- Unity **2022.2** or newer
 
 ## Installation
 
-### 1. Install UniTask
-
-Global Events depends on UniTask. Unity does not resolve dependencies of Git-based packages automatically, so install UniTask first.
-
 Open **Window → Package Manager**, click the **+** button, choose **Add package from git URL...** and enter:
-
-```
-https://github.com/Cysharp/UniTask.git?path=src/UniTask/Assets/Plugins/UniTask
-```
-
-### 2. Install Global Events
-
-In the Package Manager, click **+ → Add package from git URL...** and enter:
 
 ```
 https://github.com/Wezzel-NL/GlobalEvents.git
@@ -41,12 +28,11 @@ https://github.com/Wezzel-NL/GlobalEvents.git
 
 ### Alternative: edit `manifest.json`
 
-Add both packages to the `dependencies` block of `Packages/manifest.json` in your project:
+Add the package to the `dependencies` block of `Packages/manifest.json` in your project:
 
 ```json
 {
   "dependencies": {
-    "com.cysharp.unitask": "https://github.com/Cysharp/UniTask.git?path=src/UniTask/Assets/Plugins/UniTask",
     "com.wezzelnl.globalevents": "https://github.com/Wezzel-NL/GlobalEvents.git"
   }
 }
@@ -74,7 +60,7 @@ public struct MyEvent : IGlobalEvent
 }
 
 
-//Async (UniTask)
+//Async (Task)
 
 public struct MyAsyncEvent : IAsyncGlobalEvent
 {
@@ -109,7 +95,7 @@ public class Example : MonoBehaviour
     }
 }
 
-//Async (UniTask)
+//Async (Task)
 public class Example : MonoBehaviour
 {
     private void OnEnable()
@@ -122,10 +108,10 @@ public class Example : MonoBehaviour
         GlobalEvent.RemoveAsyncListener<MyAsyncEvent>(MyEventListener);
     }
     
-    private async UniTask MyEventListener(MyAsyncEvent evt, CancellationToken ct)
+    private async Task MyEventListener(MyAsyncEvent evt, CancellationToken ct)
     {
         Debug.Log($"Event raised! Waiting for {evt.Parameter} seconds!");
-        await UniTask.Delay(TimeSpan.FromSeconds(evt.Parameter), cancellationToken: ct);
+        await Task.Delay(TimeSpan.FromSeconds(evt.Parameter), ct);
         Debug.Log("Event completed!");
     }
 }
@@ -145,17 +131,22 @@ public class Example : MonoBehaviour
     }
 }
 
-//Async (UniTask)
+//Async (Task)
 public class Example : MonoBehaviour
 {
-    public void InvokeFromSyncMethod()
+    public async void InvokeFromSyncMethod()
     {
         var parameter = 1;
         var evt = new MyAsyncEvent(parameter);
-        GlobalEvent.InvokeAsync(evt, destroyCancellationToken).Forget();
+
+        try
+        {
+            await GlobalEvent.InvokeAsync(evt, destroyCancellationToken);
+        }
+        catch (OperationCanceledException) { }
     }
     
-    public async UniTask InvokeFromAsyncMethod(CancellationToken ct)
+    public async Task InvokeFromAsyncMethod(CancellationToken ct)
     {
         var parameter = 1;
         var evt = new MyAsyncEvent(parameter);

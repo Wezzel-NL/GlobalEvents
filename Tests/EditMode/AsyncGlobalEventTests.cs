@@ -1,8 +1,6 @@
-using System.Collections;
 using System.Threading;
-using Cysharp.Threading.Tasks;
+using System.Threading.Tasks;
 using NUnit.Framework;
-using UnityEngine.TestTools;
 using WezzelNL.GlobalEvents.Runtime;
 
 namespace WezzelNL.GlobalEvents.Tests.EditMode
@@ -37,152 +35,146 @@ namespace WezzelNL.GlobalEvents.Tests.EditMode
         /// <summary>
         /// Verifies that <see cref="GlobalEvent.InvokeAsync"/> calls a registered async listener and passes the event data correctly.
         /// </summary>
-        [UnityTest]
-        public IEnumerator InvokeAsyncCallsRegisteredListener() =>
-            UniTask.ToCoroutine(async () =>
+        [Test]
+        public async Task InvokeAsyncCallsRegisteredListener()
+        {
+            var received = 0;
+            async Task Handler(AddAsyncListenerTestEvent evt, CancellationToken ct)
             {
-                var received = 0;
-                async UniTask Handler(AddAsyncListenerTestEvent evt, CancellationToken ct)
-                {
-                    await UniTask.Yield();
-                    received = evt.Value;
-                }
+                await Task.Yield();
+                received = evt.Value;
+            }
 
-                GlobalEvent.AddAsyncListener<AddAsyncListenerTestEvent>(Handler);
-                await GlobalEvent.InvokeAsync(new AddAsyncListenerTestEvent { Value = 42 });
+            GlobalEvent.AddAsyncListener<AddAsyncListenerTestEvent>(Handler);
+            await GlobalEvent.InvokeAsync(new AddAsyncListenerTestEvent { Value = 42 });
 
-                Assert.AreEqual(42, received);
-                GlobalEvent.RemoveAsyncListener<AddAsyncListenerTestEvent>(Handler);
-            });
+            Assert.AreEqual(42, received);
+            GlobalEvent.RemoveAsyncListener<AddAsyncListenerTestEvent>(Handler);
+        }
 
         /// <summary>
         /// Verifies that a listener removed via <see cref="GlobalEvent.RemoveAsyncListener"/> is no longer invoked when the event is raised.
         /// </summary>
-        [UnityTest]
-        public IEnumerator RemoveAsyncListenerStopsReceivingEvents() =>
-            UniTask.ToCoroutine(async () =>
+        [Test]
+        public async Task RemoveAsyncListenerStopsReceivingEvents()
+        {
+            var callCount = 0;
+            Task Handler(RemoveAsyncListenerTestEvent evt, CancellationToken ct)
             {
-                var callCount = 0;
-                UniTask Handler(RemoveAsyncListenerTestEvent evt, CancellationToken ct)
-                {
-                    callCount++;
-                    return UniTask.CompletedTask;
-                }
+                callCount++;
+                return Task.CompletedTask;
+            }
 
-                GlobalEvent.AddAsyncListener<RemoveAsyncListenerTestEvent>(Handler);
-                GlobalEvent.RemoveAsyncListener<RemoveAsyncListenerTestEvent>(Handler);
-                await GlobalEvent.InvokeAsync(new RemoveAsyncListenerTestEvent());
+            GlobalEvent.AddAsyncListener<RemoveAsyncListenerTestEvent>(Handler);
+            GlobalEvent.RemoveAsyncListener<RemoveAsyncListenerTestEvent>(Handler);
+            await GlobalEvent.InvokeAsync(new RemoveAsyncListenerTestEvent());
 
-                Assert.AreEqual(0, callCount);
-            });
+            Assert.AreEqual(0, callCount);
+        }
 
         /// <summary>
         /// Verifies that <see cref="GlobalEvent.InvokeAsync"/> does not throw when no listeners are registered.
         /// </summary>
-        [UnityTest]
-        public IEnumerator InvokeAsyncWithNoListenersDoesNotThrow() =>
-            UniTask.ToCoroutine(async () =>
-            {
-                await GlobalEvent.InvokeAsync(new NoAsyncListenersTestEvent());
-            });
+        [Test]
+        public async Task InvokeAsyncWithNoListenersDoesNotThrow()
+        {
+            await GlobalEvent.InvokeAsync(new NoAsyncListenersTestEvent());
+        }
 
         /// <summary>
         /// Verifies that <see cref="GlobalEvent.InvokeAsync"/> awaits all registered listeners before completing.
         /// </summary>
-        [UnityTest]
-        public IEnumerator InvokeAsyncAwaitsAllListeners() =>
-            UniTask.ToCoroutine(async () =>
+        [Test]
+        public async Task InvokeAsyncAwaitsAllListeners()
+        {
+            var firstCompleted = false;
+            var secondCompleted = false;
+
+            async Task First(MultipleAsyncListenersTestEvent evt, CancellationToken ct)
             {
-                var firstCompleted = false;
-                var secondCompleted = false;
+                await Task.Yield();
+                await Task.Yield();
+                firstCompleted = true;
+            }
 
-                async UniTask First(MultipleAsyncListenersTestEvent evt, CancellationToken ct)
-                {
-                    await UniTask.Yield();
-                    await UniTask.Yield();
-                    firstCompleted = true;
-                }
+            Task Second(MultipleAsyncListenersTestEvent evt, CancellationToken ct)
+            {
+                secondCompleted = true;
+                return Task.CompletedTask;
+            }
 
-                UniTask Second(MultipleAsyncListenersTestEvent evt, CancellationToken ct)
-                {
-                    secondCompleted = true;
-                    return UniTask.CompletedTask;
-                }
+            GlobalEvent.AddAsyncListener<MultipleAsyncListenersTestEvent>(First);
+            GlobalEvent.AddAsyncListener<MultipleAsyncListenersTestEvent>(Second);
 
-                GlobalEvent.AddAsyncListener<MultipleAsyncListenersTestEvent>(First);
-                GlobalEvent.AddAsyncListener<MultipleAsyncListenersTestEvent>(Second);
+            await GlobalEvent.InvokeAsync(new MultipleAsyncListenersTestEvent());
 
-                await GlobalEvent.InvokeAsync(new MultipleAsyncListenersTestEvent());
+            Assert.IsTrue(firstCompleted);
+            Assert.IsTrue(secondCompleted);
 
-                Assert.IsTrue(firstCompleted);
-                Assert.IsTrue(secondCompleted);
-
-                GlobalEvent.RemoveAsyncListener<MultipleAsyncListenersTestEvent>(First);
-                GlobalEvent.RemoveAsyncListener<MultipleAsyncListenersTestEvent>(Second);
-            });
+            GlobalEvent.RemoveAsyncListener<MultipleAsyncListenersTestEvent>(First);
+            GlobalEvent.RemoveAsyncListener<MultipleAsyncListenersTestEvent>(Second);
+        }
 
         /// <summary>
         /// Verifies that <see cref="GlobalEvent.InvokeAsync"/> runs all listeners concurrently rather than sequentially,
         /// so a slow listener does not block a fast listener from starting.
         /// </summary>
-        [UnityTest]
-        public IEnumerator InvokeAsyncRunsListenersConcurrentlyNotSequentially() =>
-            UniTask.ToCoroutine(async () =>
+        [Test]
+        public async Task InvokeAsyncRunsListenersConcurrentlyNotSequentially()
+        {
+            var executionOrder = new System.Collections.Generic.List<string>();
+
+            async Task Slow(MultipleAsyncListenersTestEvent evt, CancellationToken ct)
             {
-                var executionOrder = new System.Collections.Generic.List<string>();
+                executionOrder.Add("slow-start");
+                await Task.Yield();
+                await Task.Yield();
+                executionOrder.Add("slow-end");
+            }
 
-                async UniTask Slow(MultipleAsyncListenersTestEvent evt, CancellationToken ct)
-                {
-                    executionOrder.Add("slow-start");
-                    await UniTask.Yield();
-                    await UniTask.Yield();
-                    executionOrder.Add("slow-end");
-                }
+            Task Fast(MultipleAsyncListenersTestEvent evt, CancellationToken ct)
+            {
+                executionOrder.Add("fast-start");
+                executionOrder.Add("fast-end");
+                return Task.CompletedTask;
+            }
 
-                UniTask Fast(MultipleAsyncListenersTestEvent evt, CancellationToken ct)
-                {
-                    executionOrder.Add("fast-start");
-                    executionOrder.Add("fast-end");
-                    return UniTask.CompletedTask;
-                }
+            GlobalEvent.AddAsyncListener<MultipleAsyncListenersTestEvent>(Slow);
+            GlobalEvent.AddAsyncListener<MultipleAsyncListenersTestEvent>(Fast);
 
-                GlobalEvent.AddAsyncListener<MultipleAsyncListenersTestEvent>(Slow);
-                GlobalEvent.AddAsyncListener<MultipleAsyncListenersTestEvent>(Fast);
+            await GlobalEvent.InvokeAsync(new MultipleAsyncListenersTestEvent());
 
-                await GlobalEvent.InvokeAsync(new MultipleAsyncListenersTestEvent());
+            // If handlers ran sequentially, order would be slow-start, slow-end, fast-start, fast-end.
+            // Concurrently, "fast" finishes entirely before "slow" resumes past its first yield.
+            CollectionAssert.AreEqual(
+                new[] { "slow-start", "fast-start", "fast-end", "slow-end" },
+                executionOrder
+            );
 
-                // If handlers ran sequentially, order would be slow-start, slow-end, fast-start, fast-end.
-                // Concurrently, "fast" finishes entirely before "slow" resumes past its first yield.
-                CollectionAssert.AreEqual(
-                    new[] { "slow-start", "fast-start", "fast-end", "slow-end" },
-                    executionOrder
-                );
-
-                GlobalEvent.RemoveAsyncListener<MultipleAsyncListenersTestEvent>(Slow);
-                GlobalEvent.RemoveAsyncListener<MultipleAsyncListenersTestEvent>(Fast);
-            });
+            GlobalEvent.RemoveAsyncListener<MultipleAsyncListenersTestEvent>(Slow);
+            GlobalEvent.RemoveAsyncListener<MultipleAsyncListenersTestEvent>(Fast);
+        }
 
         /// <summary>
         /// Verifies that the <see cref="CancellationToken"/> passed to <see cref="GlobalEvent.InvokeAsync"/> is forwarded to all registered listeners.
         /// </summary>
-        [UnityTest]
-        public IEnumerator InvokeAsyncPassesCancellationTokenToListener() =>
-            UniTask.ToCoroutine(async () =>
+        [Test]
+        public async Task InvokeAsyncPassesCancellationTokenToListener()
+        {
+            using var cts = new CancellationTokenSource();
+            var receivedToken = CancellationToken.None;
+
+            Task Handler(CancellationTestEvent evt, CancellationToken ct)
             {
-                using var cts = new CancellationTokenSource();
-                var receivedToken = CancellationToken.None;
+                receivedToken = ct;
+                return Task.CompletedTask;
+            }
 
-                UniTask Handler(CancellationTestEvent evt, CancellationToken ct)
-                {
-                    receivedToken = ct;
-                    return UniTask.CompletedTask;
-                }
+            GlobalEvent.AddAsyncListener<CancellationTestEvent>(Handler);
+            await GlobalEvent.InvokeAsync(new CancellationTestEvent(), cts.Token);
 
-                GlobalEvent.AddAsyncListener<CancellationTestEvent>(Handler);
-                await GlobalEvent.InvokeAsync(new CancellationTestEvent(), cts.Token);
-
-                Assert.AreEqual(cts.Token, receivedToken);
-                GlobalEvent.RemoveAsyncListener<CancellationTestEvent>(Handler);
-            });
+            Assert.AreEqual(cts.Token, receivedToken);
+            GlobalEvent.RemoveAsyncListener<CancellationTestEvent>(Handler);
+        }
     }
 }
