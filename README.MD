@@ -1,7 +1,7 @@
 # Global Events
 
 [![Unity 2022.2+](https://img.shields.io/badge/Unity-2022.2%2B-black?logo=unity)](https://unity.com/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE.md)
 
 A low-allocation global event system for Unity.
 
@@ -170,6 +170,6 @@ Issues and pull requests are welcome. If you find a bug or have a feature reques
 
 ## License
 
-This project is licensed under the [MIT License](LICENSE).
+This project is licensed under the [MIT License](LICENSE.md).
 
 © WezzelNL
